@@ -1,34 +1,24 @@
 #include "history.h"
 #include "ui_history.h"
-#include <QFile>
-#include "mainwindow.h"
+#include "storage.h"
 
-history::history(QWidget *parent)
+history::history(QString login, QWidget *parent)
     : QDialog(parent)
     , ui(new Ui::history)
 {
     ui->setupUi(this);
-    ui->label->setText("");
 
-    QList<QString> historyList;
-    QString login = MainWindow::name;
-    QString filename = "C:\\Studia\\I Semestr\\Podstawy Informatyki\\Projekt\\build-workout_planner-Desktop_Qt_6_6_1_MinGW_64_bit-Debug\\userData\\"+login+"history.txt";
-    QFile historyFile(filename);
-    if(historyFile.open(QIODevice::ReadOnly | QIODevice::Text)){
-        QTextStream in(&historyFile);
-        while(!in.atEnd()){
-            historyList.append(in.readLine());
-        }
-    }
+    //w pliku na zmianę: data, nazwa treningu
+    QStringList lines = readLines(historyFile(login));
+
     QString text;
-    for(int i = 0 ; i <historyList.length();i++){
-        if(i%2==0)
-            text.append("<p><b>"+historyList.at(i)+"</b></p></br>");
-        else
-            text.append(historyList.at(i)+"</br>");
+    for(int i = 0; i+1 < lines.size(); i+=2){
+        text.append("<p><b>" + lines[i].toHtmlEscaped() + "</b><br>" + lines[i+1].toHtmlEscaped() + "</p>");
     }
-    ui->label->setText(text);
+    if(text == "")
+        text = "Nie masz jeszcze żadnych treningów";
 
+    ui->label->setText(text);
 }
 
 history::~history()

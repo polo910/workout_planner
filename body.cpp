@@ -1,115 +1,31 @@
 #include "body.h"
 #include "ui_body.h"
-#include "workout.h"
 #include "dialog.h"
-#include "mainwindow.h"
-#include <QtCharts/QChartView>
-#include <QtCharts/QLegend>
-#include <QtCharts/QLineSeries>
-#include <QtCharts/QCategoryAxis>
 #include "history.h"
+#include "mainwindow.h"
+#include "storage.h"
+#include "workout.h"
 
+#include <QCategoryAxis>
+#include <QChart>
+#include <QChartView>
+#include <QLineSeries>
+#include <QPen>
+#include <QValueAxis>
 
-Body::Body(QWidget *parent, QString title, QString login, Note note)
+Body::Body(QString login, QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::Body)
+    , login(login)
 {
     ui->setupUi(this);
-    ui->body_alert->setText(note.picked_excercises[0]);
-    ui->user_welcome->setText("Witaj, " + MainWindow::name);
+    setAttribute(Qt::WA_DeleteOnClose);
 
-    if(note.date != "" && note.title != ""){
-    QString historyfilename = "C:\\Studia\\I Semestr\\Podstawy Informatyki\\Projekt\\build-workout_planner-Desktop_Qt_6_6_1_MinGW_64_bit-Debug\\userData\\"+MainWindow::name+"history.txt";
-    QFile historyFile(historyfilename);
-    if(historyFile.open(QIODevice::Append | QIODevice::Text)){
-        QTextStream out(&historyFile);
-        out << note.date << "\n" << note.title << "\n";
-    }
-    historyFile.close();
-    }
+    ui->user_welcome->setText("Witaj, " + login);
+    showTime();
 
-    QList<QString> excercises;
-    QString filename = "C:\\Studia\\I Semestr\\Podstawy Informatyki\\Projekt\\build-workout_planner-Desktop_Qt_6_6_1_MinGW_64_bit-Debug\\userData\\excercises.txt";
-    QFile excercisesFile(filename);
-    if(excercisesFile.open(QIODevice::ReadOnly | QIODevice::Text)){
-        QTextStream in(&excercisesFile);
-        while(!in.atEnd()){
-            excercises.append(in.readLine());
-        }
-    }
-    for(int i = 0; i < excercises.size();i++){
-        ui->comboBox->addItem(excercises.at(i));
-    }
-
-    QString start = note.start;
-    QString end = note.end;
-
-    QString startH1 = start.at(0);
-    QString startH2 = start.at(1);
-    QString startH = startH1 + startH2;
-
-    QString startM1 = start.at(3);
-    QString startM2 = start.at(4);
-    QString startM = startM1 + startM2;
-
-    QString endH1 = end.at(0);
-    QString endH2 = end.at(1);
-    QString endH = endH1 + endH2;
-
-    QString endM1 = end.at(3);
-    QString endM2 = end.at(4);
-    QString endM = endM1 + endM2;
-
-    int Int_startH = startH.toInt();
-    int Int_startM = startM.toInt();
-
-    int Int_endH = endH.toInt();
-    int Int_endM = endM.toInt();
-
-    int resultH = Int_endH - Int_startH;
-    int resultM = Int_endM - Int_startM;
-    if(resultM<0){
-        resultM+=60;
-        resultH--;
-    }
-    QString tab[4];
-    QString userName = MainWindow::name;
-    QString filename2 = "C:\\Studia\\I Semestr\\Podstawy Informatyki\\Projekt\\build-workout_planner-Desktop_Qt_6_6_1_MinGW_64_bit-Debug\\userData\\" + userName+ ".txt";
-    QFile userFile(filename2);
-    if(userFile.open(QIODevice::ReadOnly | QIODevice::Text)){
-        QTextStream in(&userFile);
-        for(int i = 0; i < 4; i++){
-            tab[i] = in.readLine();
-        }
-    }
-    userFile.close();
-
-    int totalHours = tab[2].toInt();
-    int totalMinutes = tab[3].toInt();
-    totalHours += resultH;
-    totalMinutes += resultM;
-    if(totalMinutes>=60){
-        totalMinutes-=60;
-        totalHours++;
-    }
-    tab[2] = QString::number(totalHours);
-    tab[3] = QString::number(totalMinutes);
-
-
-    ui->timer_label->setText("Czas na siłowni:\n\n  " + QString::number(totalHours)+"h:"+QString::number(totalMinutes)+"m");
-
-    QFile userFile2(filename2);
-    if(userFile2.open(QIODevice::WriteOnly | QIODevice::Text)){
-        QTextStream out(&userFile2);
-        for(int i = 0; i < 4; i++){
-            if(i!=3)
-                out<<tab[i]<<"\n";
-            else
-                out<<tab[i];
-        }
-    }
-    userFile2.close();
-
+    //dodanie pierwszego elementu od razu rysuje wykresy
+    ui->comboBox->addItems(loadExercises());
 }
 
 Body::~Body()
@@ -117,181 +33,124 @@ Body::~Body()
     delete ui;
 }
 
+void Body::showTime()
+{
+    User user = loadUser(login);
+    ui->timer_label->setText("Czas na siłowni:\n\n" + QString::number(user.hours) + " h " + QString::number(user.minutes) + " min");
+}
 
+void Body::showCharts(QString exercise)
+{
+    //w pliku na każdą serię przypadają 3 linie: data, powtórzenia, ciężar
+    QStringList data = readLines(exerciseFile(login, exercise));
+
+    QStringList dates;
+    QList<double> reps;
+    QList<double> weights;
+    for(int i = 0; i+2 < data.size(); i+=3){
+        dates.append(data[i]);
+        reps.append(data[i+1].toDouble());
+        weights.append(data[i+2].toDouble());
+    }
+
+    drawChart(ui->weight_chart, dates, weights, QColor(0x0b, 0xb3, 0xa7));
+    drawChart(ui->reps_chart, dates, reps, QColor(0x8a, 0x65, 0xf0));
+}
+
+void Body::drawChart(QVBoxLayout *layout, QStringList dates, QList<double> values, QColor color)
+{
+    //usunięcie poprzedniego wykresu
+    QLayoutItem *old = layout->takeAt(0);
+    if(old != nullptr){
+        delete old->widget();
+        delete old;
+    }
+
+    QChart *chart = new QChart();
+    chart->legend()->hide();
+
+    if(values.isEmpty()){
+        chart->setTitle("Brak danych dla tego ćwiczenia");
+    }else{
+        QLineSeries *series = new QLineSeries();
+        double max = 0;
+        for(int i = 0; i < values.size(); i++){
+            series->append(i, values[i]);
+            if(values[i] > max)
+                max = values[i];
+        }
+
+        QPen pen(color);
+        pen.setWidth(4);
+        series->setPen(pen);
+        series->setPointsVisible(true); //przy jednym wpisie nie ma linii, sam punkt
+
+        chart->addSeries(series);
+
+        //data tylko przy pierwszej serii z danego dnia
+        QList<int> newDays;
+        for(int i = 0; i < dates.size(); i++){
+            if(i == 0 || dates[i] != dates[i-1])
+                newDays.append(i);
+        }
+
+        //przy wielu treningach podpisujemy co któryś, żeby daty na siebie nie wchodziły
+        QCategoryAxis *axisX = new QCategoryAxis();
+        axisX->setLabelsPosition(QCategoryAxis::AxisLabelsPositionOnValue);
+        int step = newDays.size()/8 + 1;
+        for(int i = 0; i < newDays.size(); i+=step){
+            axisX->append(dates[newDays[i]], newDays[i]);
+        }
+        axisX->setRange(-0.5, values.size()-0.5);
+
+        QValueAxis *axisY = new QValueAxis();
+        axisY->setRange(0, max > 0 ? max*1.1 : 1);
+        axisY->applyNiceNumbers(); //okrągłe wartości na osi
+        axisY->setLabelFormat("%g");
+
+        chart->addAxis(axisX, Qt::AlignBottom);
+        chart->addAxis(axisY, Qt::AlignLeft);
+        series->attachAxis(axisX);
+        series->attachAxis(axisY);
+    }
+
+    QChartView *chartView = new QChartView(chart);
+    chartView->setRenderHint(QPainter::Antialiasing);
+    layout->addWidget(chartView);
+}
+
+void Body::on_comboBox_currentTextChanged(const QString &exercise)
+{
+    showCharts(exercise);
+}
 
 void Body::on_add_workout_btn_clicked()
 {
-
-    this->hide();
-    Workout *workout = new Workout();
-    workout->show();
-
-}
-
-int counter = 0;
-void Body::on_comboBox_currentTextChanged(const QString &arg1)
-{
-    QString login = MainWindow::name;
-    QList<QString> data;
-
-    QString filename = "C:\\Studia\\I Semestr\\Podstawy Informatyki\\Projekt\\build-workout_planner-Desktop_Qt_6_6_1_MinGW_64_bit-Debug\\userData\\" + login+arg1+ ".txt";
-    QFile userFile(filename);
-    if(userFile.open(QIODevice::ReadOnly| QIODevice::Text)){
-        QTextStream in(&userFile);
-        while(!in.atEnd()){
-            data.append(in.readLine());
-        }
-    }
-
-    if(!data.isEmpty()){
-        //ui->body_alert->setText(data.at(5));
-
-        QLineSeries *series = new QLineSeries();
-        int indeS = 0;
-        for(int i = 2; i < data.length(); i+=3){
-            series->append(indeS, data.at(i).toInt());
-            indeS++;
-        }
-
-        QLineSeries *series2 = new QLineSeries();
-        int indeS2 = 0;
-        for(int i = 1; i < data.length(); i+=3){
-            series2->append(indeS2, data.at(i).toInt());
-            indeS2++;
-        }
-
-        QChart *chart = new QChart();
-        chart->legend()->hide();
-        chart->addSeries(series);
-        chart->createDefaultAxes();
-
-        QChart *chart2 = new QChart();
-        chart2->legend()->hide();
-        chart2->addSeries(series2);
-        chart2->createDefaultAxes();
-
-        QPen pen(QRgb(0x0bb3a7));
-        pen.setWidth(4);
-        series->setPen(pen);
-
-        QPen pen2(QRgb(0x8a65f0));
-        pen2.setWidth(4);
-        series2->setPen(pen2);
-
-        chart->setAnimationOptions(QChart::AllAnimations);
-        chart2->setAnimationOptions(QChart::AllAnimations);
-
-        QCategoryAxis *axisX = new QCategoryAxis();
-        //axisX->append("",0);
-        int indeX = 0;
-        for(int i = 0; i < data.length(); i+=3){
-            axisX->append(data.at(i),indeX);
-            indeX++;
-        }
-
-        QCategoryAxis *axisX2 = new QCategoryAxis();
-        //axisX2->append("",0);
-        int indeX2 = 0;
-        for(int i = 0; i < data.length(); i+=3){
-            axisX2->append(data.at(i),indeX2);
-            indeX2++;
-        }
-
-        chart->setAxisX(axisX, series);
-        chart2->setAxisX(axisX2, series2);
-
-        //chart->show();
-
-
-        QChartView *chartView = new QChartView(chart);
-        chartView->setRenderHint(QPainter::Antialiasing);
-
-        QChartView *chartView2 = new QChartView(chart2);
-        chartView2->setRenderHint(QPainter::Antialiasing);
-       // if(counter && ui->verticalLayout->isEmpty()==false && ui->wykres2->isEmpty()==false){
-        ui->verticalLayout->takeAt(0);
-        ui->wykres2->takeAt(0);
-
-        //}
-        ui->verticalLayout->addWidget(chartView);
-        ui->wykres2->addWidget(chartView2);
-        counter++;
-    }
-    else{
-        QLineSeries *series = new QLineSeries();
-        series->append(0, 0);
-        series->append(1, 0);
-
-        QLineSeries *series2 = new QLineSeries();
-        series2->append(0, 0);
-        series2->append(1, 0);
-
-        QChart *chart = new QChart();
-        chart->legend()->hide();
-        chart->addSeries(series);
-        chart->createDefaultAxes();
-
-        QChart *chart2 = new QChart();
-        chart2->legend()->hide();
-        chart2->addSeries(series2);
-        chart2->createDefaultAxes();
-
-        QPen pen(QRgb(0x0bb3a7));
-        pen.setWidth(4);
-        series->setPen(pen);
-
-        QPen pen2(QRgb(0x8a65f0));
-        pen2.setWidth(4);
-        series2->setPen(pen2);
-
-        chart->setAnimationOptions(QChart::AllAnimations);
-        chart2->setAnimationOptions(QChart::AllAnimations);
-
-        QCategoryAxis *axisX = new QCategoryAxis();
-        axisX->append("",0);
-        axisX->append("",1);
-        QCategoryAxis *axisX2 = new QCategoryAxis();
-        axisX2->append("",0);
-        axisX2->append("",1);
-
-        chart->setAxisX(axisX, series);
-        chart->setAxisX(axisX2, series2);
-
-
-        QChartView *chartView = new QChartView(chart);
-        chartView->setRenderHint(QPainter::Antialiasing);
-
-        QChartView *chartView2 = new QChartView(chart2);
-        chartView2->setRenderHint(QPainter::Antialiasing);
-
-        ui->verticalLayout->takeAt(0);
-        ui->verticalLayout->addWidget(chartView);
-
-        ui->wykres2->takeAt(0);
-        ui->wykres2->addWidget(chartView2);
-
+    Workout workout(login, this);
+    if(workout.exec() == QDialog::Accepted){
+        showTime();
+        showCharts(ui->comboBox->currentText());
     }
 }
-
 
 void Body::on_actionWyloguj_triggered()
 {
-    this->hide();
     MainWindow *mw = new MainWindow();
     mw->show();
+    this->close();
 }
-
 
 void Body::on_actionDodaj_niestandardowe_wiczenie_triggered()
 {
-    Dialog *dialog = new Dialog();
-    dialog->show();
+    Dialog dialog(this);
+    if(dialog.exec() == QDialog::Accepted){
+        ui->comboBox->addItem(dialog.name());
+        ui->comboBox->setCurrentText(dialog.name());
+    }
 }
-
 
 void Body::on_actionHistoria_Trening_w_triggered()
 {
-    history *his = new history();
-    his->show();
+    history his(login, this);
+    his.exec();
 }
-

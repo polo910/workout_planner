@@ -2,11 +2,13 @@
 #define DIALOG_H
 
 #include <QDialog>
+#include <QString>
 
 namespace Ui {
 class Dialog;
 }
 
+// Okno dodawania własnego ćwiczenia
 class Dialog : public QDialog
 {
     Q_OBJECT
@@ -14,13 +16,12 @@ class Dialog : public QDialog
 public:
     explicit Dialog(QWidget *parent = nullptr);
     ~Dialog();
+    QString name();
 
 private slots:
-    void on_pushButton_2_clicked();
+    void on_add_btn_clicked();
 
-    void on_pushButton_clicked();
-
-    void on_excer_inpt_editingFinished();
+    void on_cancel_btn_clicked();
 
 private:
     Ui::Dialog *ui;

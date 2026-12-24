@@ -1,10 +1,6 @@
 #include "dialog.h"
 #include "ui_dialog.h"
-#include <QtCharts/QChartView>
-#include <QtCharts/QLegend>
-#include <QtCharts/QLineSeries>
-#include <QtCharts/QCategoryAxis>
-#include <QFile>
+#include "storage.h"
 
 Dialog::Dialog(QWidget *parent)
     : QDialog(parent)
@@ -18,30 +14,36 @@ Dialog::~Dialog()
     delete ui;
 }
 
-void Dialog::on_pushButton_2_clicked()
+QString Dialog::name()
 {
-    this->hide();
+    return ui->exercise_inpt->text().trimmed();
 }
 
-QString userExcercise;
-
-void Dialog::on_excer_inpt_editingFinished()
-{
-    userExcercise = ui->excer_inpt->text();
-}
-
-void Dialog::on_pushButton_clicked()
-{
-    QString filename = "C:\\Studia\\I Semestr\\Podstawy Informatyki\\Projekt\\build-workout_planner-Desktop_Qt_6_6_1_MinGW_64_bit-Debug\\userData\\excercises.txt";
-    QFile excercisesFile(filename);
-    if(excercisesFile.open(QIODevice::Append | QIODevice::Text)){
-        QTextStream out(&excercisesFile);
-        out <<"\n"<< userExcercise;
+//nazwa ćwiczenia jest też nazwą pliku, więc nie może zawierać znaków zabronionych w Windowsie
+bool exerciseNameCorrect(QString name){
+    QString forbidden = "\\/:*?\"<>|";
+    for(int i = 0; i < name.length(); i++){
+        if(forbidden.contains(name.at(i)))
+            return false;
     }
-    excercisesFile.close();
-    this->hide();
+    return true;
 }
 
+void Dialog::on_add_btn_clicked()
+{
+    if(name() == "")
+        ui->alert->setText("Wpisz nazwę ćwiczenia");
+    else if(!exerciseNameCorrect(name()))
+        ui->alert->setText("Nazwa nie może zawierać znaków \\ / : * ? \" < > |");
+    else if(loadExercises().contains(name(), Qt::CaseInsensitive))
+        ui->alert->setText("Takie ćwiczenie już jest na liście");
+    else if(!addExercise(name()))
+        ui->alert->setText("Nie udało się zapisać ćwiczenia na dysku");
+    else
+        this->accept();
+}
 
-
-
+void Dialog::on_cancel_btn_clicked()
+{
+    this->reject();
+}
