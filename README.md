@@ -13,7 +13,11 @@ Prosta aplikacja desktopowa w C++ i Qt 6 do zapisywania treningów na siłowni i
 - historia treningów
 - własne ćwiczenia
 
-## Uruchomienie
+## Pobranie (Windows)
+
+Gotowy program jest w [Releases](https://github.com/polo910/workout_planner/releases/latest): pobierz `workout_planner_windows.zip`, rozpakuj cały folder i uruchom `workout_planner.exe`. Nie trzeba instalować Qt.
+
+## Budowanie ze źródeł
 
 Potrzebne są Qt 6 z modułem **Qt Charts** (w instalatorze Qt trzeba go osobno zaznaczyć) i CMake 3.16 lub nowszy.
 
@@ -36,6 +40,16 @@ cmake --build build
 ./build/workout_planner
 ```
 
+### Testy
+
+```
+cmake -B build -DBUILD_TESTS=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+GitHub Actions uruchamia je przy każdym pushu na Linuksie i Windowsie.
+
 ## Gdzie są dane
 
 Aplikacja nie używa bazy danych, wszystko zapisuje w plikach tekstowych w folderze `userData` obok programu. Folder tworzy się sam przy pierwszym uruchomieniu, a hasła są zapisywane jako hash SHA-256 z solą.
@@ -49,3 +63,4 @@ Aplikacja nie używa bazy danych, wszystko zapisuje w plikach tekstowych w folde
 - `dialog` - dodawanie własnego ćwiczenia
 - `history` - historia treningów
 - `storage` - czytanie i zapisywanie plików
+- `tests` - testy klikające po oknach aplikacji
