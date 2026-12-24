@@ -87,9 +87,14 @@ jobs:
           name: workout_planner_windows
           path: workout_planner_windows.zip
 
-      - name: Publikacja wydania
+      # działa i po utworzeniu wydania na stronie GitHuba, i po wypchnięciu samego taga
+      - name: Dołączenie paczki do wydania
         if: startsWith(github.ref, 'refs/tags/v')
-        shell: pwsh
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME workout_planner_windows.zip --title "Workout Planner $env:GITHUB_REF_NAME" --notes "Pobierz workout_planner_windows.zip, rozpakuj cały folder i uruchom workout_planner.exe. Nie trzeba instalować Qt."
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --title "Workout Planner $GITHUB_REF_NAME" --notes "Pobierz workout_planner_windows.zip, rozpakuj cały folder i uruchom workout_planner.exe. Nie trzeba instalować Qt."
+          fi
+          gh release upload "$GITHUB_REF_NAME" workout_planner_windows.zip --clobber
