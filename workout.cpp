@@ -1,157 +1,95 @@
 #include "workout.h"
 #include "ui_workout.h"
-#include "mainwindow.h"
-#include "body.h"
-#include "QFile"
-#include "QList"
+#include "storage.h"
 
-Workout::Workout(QWidget *parent, QString login)
+#include <QDate>
+#include <QTime>
+
+Workout::Workout(QString login, QWidget *parent)
     : QDialog(parent)
     , ui(new Ui::Workout)
+    , login(login)
 {
-    QList<QString> excercises;
-    QString filename = "C:\\Studia\\I Semestr\\Podstawy Informatyki\\Projekt\\build-workout_planner-Desktop_Qt_6_6_1_MinGW_64_bit-Debug\\userData\\excercises.txt";
-    QFile excercisesFile(filename);
-    if(excercisesFile.open(QIODevice::ReadOnly | QIODevice::Text)){
-        QTextStream in(&excercisesFile);
-        while(!in.atEnd()){
-            excercises.append(in.readLine());
-        }
-    }
-
     ui->setupUi(this);
-    for(int i = 0; i < excercises.size();i++){
-        ui->comboBox->addItem(excercises.at(i));
-    }
-    ui->excercise_label->setText("Ćwiczenie 1");
-    ui->workout_alert->setText("");
 
+    ui->comboBox->addItems(loadExercises());
+    ui->exercise_label->setText("Ćwiczenie 1");
+    ui->workout_alert->setText("");
+    ui->dateEdit->setDate(QDate::currentDate());
 }
-int num = 0;
-Note note;
+
 Workout::~Workout()
 {
     delete ui;
 }
-QString workoutTitle;
-void Workout::on_workout_title_editingFinished()
+
+void Workout::on_add_exercise_btn_clicked()
 {
-    workoutTitle = ui->workout_title->text();
+    bool repsOk = false;
+    bool weightOk = false;
+    int reps = ui->reps_input->text().trimmed().toInt(&repsOk);
+    //ciężar można wpisać z przecinkiem albo z kropką
+    double weight = ui->weight_input->text().trimmed().replace(",", ".").toDouble(&weightOk);
 
-}
+    if(!repsOk || reps <= 0){
+        ui->workout_alert->setText("Podaj liczbę powtórzeń (liczba całkowita większa od 0)");
+    }else if(!weightOk || !(weight >= 0 && weight <= 1000)){
+        ui->workout_alert->setText("Podaj ciężar w kg (0, jeśli ćwiczysz bez obciążenia)");
+    }else{
+        ExerciseSet set;
+        set.exercise = ui->comboBox->currentText();
+        set.reps = reps;
+        set.weight = weight;
+        sets.append(set);
 
-QString workoutDate;
-void Workout::on_dateTimeEdit_dateTimeChanged(const QDateTime &dateTime)
-{
-    workoutDate = ui->dateTimeEdit->text();
-
-}
-
-QString workoutStart;
-void Workout::on_timeEdit_editingFinished()
-{
-    workoutStart = ui->timeEdit->text();
-}
-
-QString workoutEnd;
-void Workout::on_timeEdit_2_editingFinished()
-{
-    workoutEnd = ui->timeEdit_2->text();
-}
-
-int reps = 0;
-void Workout::on_reps_input_editingFinished()
-{
-    reps = ui->reps_input->text().toInt();
-}
-
-int weight = 0;
-void Workout::on_weight_input_editingFinished()
-{
-    weight = ui->weight_input->text().toInt();
-}
-
-
-
-QString pickedName;
-void Workout::on_comboBox_currentTextChanged(const QString &arg1)
-{
-    pickedName = ui->comboBox->currentText();
-}
-
-void Workout::on_pushButton_3_clicked()
-{
-    QString login = MainWindow::name;
-    QString filename = "C:\\Studia\\I Semestr\\Podstawy Informatyki\\Projekt\\build-workout_planner-Desktop_Qt_6_6_1_MinGW_64_bit-Debug\\userData\\" + login+pickedName + ".txt";
-    QFile userFile(filename);
-    if(userFile.open(QIODevice::Append| QIODevice::Text)){
-        QTextStream out(&userFile);
-        out << workoutDate << "\n"<<reps << "\n" <<weight<<"\n";
+        ui->reps_input->setText("");
+        ui->weight_input->setText("");
+        ui->reps_input->setFocus();
+        ui->exercise_label->setText("Ćwiczenie " + QString::number(sets.size()+1));
+        ui->workout_alert->setText("Dodano: " + set.exercise + ", " + QString::number(reps) + " x " + QString::number(weight) + " kg");
     }
-    num++;
-    int exNum = num+1;
-    ui->reps_input->setText("");
-    ui->weight_input->setText("");
-    ui->excercise_label->setText("Ćwiczenie " + QString::number(exNum));
-
-    ui->workout_alert->setText("Dodano ćwiczenie nr" + QString::number(num) + " do bazy");
-
 }
-void Workout::on_cancel_button_clicked()
+
+bool Workout::saveWorkout()
 {
-    this->hide();
-    Body *body = new Body();
-    body->show();
+    QString date = ui->dateEdit->date().toString("dd.MM.yyyy");
+
+    for(int i = 0; i < sets.size(); i++){
+        QStringList lines = {date, QString::number(sets[i].reps), QString::number(sets[i].weight)};
+        if(!appendLines(exerciseFile(login, sets[i].exercise), lines))
+            return false;
+    }
+
+    if(!appendLines(historyFile(login), {date, ui->workout_title->text().trimmed()}))
+        return false;
+
+    //doliczenie czasu treningu
+    int trainingMinutes = ui->start_time->time().secsTo(ui->end_time->time())/60;
+    User user = loadUser(login);
+    int total = user.hours*60 + user.minutes + trainingMinutes;
+    user.hours = total/60;
+    user.minutes = total%60;
+    return saveUser(login, user);
 }
 
 void Workout::on_save_button_clicked()
 {
-    if((workoutTitle == "") || (workoutDate == "") || (workoutStart == "") || (workoutEnd == "")){
-        ui->workout_alert->setText("Uzupełnij wszystkie pola!");
-    }else if(num == 0){
+    if(ui->workout_title->text().trimmed() == ""){
+        ui->workout_alert->setText("Podaj nazwę treningu");
+    }else if(ui->end_time->time() <= ui->start_time->time()){
+        ui->workout_alert->setText("Godzina końca musi być późniejsza niż godzina startu");
+    }else if(ui->reps_input->text() != "" || ui->weight_input->text() != ""){
+        ui->workout_alert->setText("Kliknij \"Dodaj ćwiczenie\" albo wyczyść wpisane powtórzenia i ciężar");
+    }else if(sets.isEmpty()){
         ui->workout_alert->setText("Dodaj co najmniej jedno ćwiczenie :)");
+    }else if(!saveWorkout()){
+        ui->workout_alert->setText("Nie udało się zapisać treningu na dysku");
     }else{
-
-        //workout data
-        note.title = workoutTitle;
-        note.date  = workoutDate;
-        note.start = workoutStart;
-        note.end   = workoutEnd;
-
-
-        num = 0;
-        this->hide();
-        Body *body = new Body(nullptr,note.title,"",note);
-        body->show();
+        this->accept();
     }
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+void Workout::on_cancel_button_clicked()
+{
+    this->reject();
+}

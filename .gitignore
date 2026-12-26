@@ -1,0 +1,10 @@
+# katalogi z buildem
+build/
+build-*/
+cmake-build-*/
+
+# ustawienia Qt Creatora
+CMakeLists.txt.user*
+
+# dane zapisywane przez aplikację
+userData/

@@ -11,10 +11,11 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Dialog</string>
+   <string>Nowy trening</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">font: 300 15pt &quot;Yu Gothic UI Light&quot;;
+   <string notr="true">background-color: rgb(255, 255, 255);
+font: 300 15pt &quot;Yu Gothic UI Light&quot;;
 color: rgb(85, 0, 127);</string>
   </property>
   <layout class="QGridLayout" name="gridLayout_2">
@@ -60,7 +61,7 @@ color: rgb(85, 0, 127);</string>
       </widget>
      </item>
      <item alignment="Qt::AlignHCenter">
-      <widget class="QDateEdit" name="dateTimeEdit">
+      <widget class="QDateEdit" name="dateEdit">
        <property name="minimumSize">
         <size>
          <width>600</width>
@@ -73,15 +74,11 @@ color: rgb(85, 0, 127);</string>
          <height>40</height>
         </size>
        </property>
-       <property name="dateTime">
-        <datetime>
-         <hour>0</hour>
-         <minute>0</minute>
-         <second>0</second>
-         <year>2023</year>
-         <month>12</month>
-         <day>1</day>
-        </datetime>
+       <property name="displayFormat">
+        <string>dd.MM.yyyy</string>
+       </property>
+       <property name="calendarPopup">
+        <bool>true</bool>
        </property>
       </widget>
      </item>
@@ -103,7 +100,10 @@ color: rgb(85, 0, 127);</string>
           </widget>
          </item>
          <item>
-          <widget class="QTimeEdit" name="timeEdit">
+          <widget class="QTimeEdit" name="start_time">
+           <property name="displayFormat">
+            <string>HH:mm</string>
+           </property>
            <property name="minimumSize">
             <size>
              <width>50</width>
@@ -136,7 +136,10 @@ color: rgb(85, 0, 127);</string>
           </widget>
          </item>
          <item>
-          <widget class="QTimeEdit" name="timeEdit_2">
+          <widget class="QTimeEdit" name="end_time">
+           <property name="displayFormat">
+            <string>HH:mm</string>
+           </property>
            <property name="minimumSize">
             <size>
              <width>50</width>
@@ -238,7 +241,7 @@ color: rgb(85, 0, 127);</string>
         </widget>
        </item>
        <item row="0" column="0">
-        <widget class="QLabel" name="excercise_label">
+        <widget class="QLabel" name="exercise_label">
          <property name="maximumSize">
           <size>
            <width>300</width>
@@ -272,7 +275,10 @@ color: rgb(85, 0, 127);</string>
       </layout>
      </item>
      <item alignment="Qt::AlignHCenter">
-      <widget class="QPushButton" name="pushButton_3">
+      <widget class="QPushButton" name="add_exercise_btn">
+       <property name="default">
+        <bool>true</bool>
+       </property>
        <property name="minimumSize">
         <size>
          <width>600</width>
@@ -293,7 +299,7 @@ color: rgb(85, 0, 127);</string>
      <item>
       <widget class="QLabel" name="workout_alert">
        <property name="text">
-        <string>TextLabel</string>
+        <string/>
        </property>
        <property name="alignment">
         <set>Qt::AlignCenter</set>
@@ -321,6 +327,9 @@ color: rgb(85, 0, 127);</string>
        <property name="text">
         <string>Anuluj</string>
        </property>
+       <property name="autoDefault">
+        <bool>false</bool>
+       </property>
       </widget>
      </item>
      <item>
@@ -339,6 +348,9 @@ color: rgb(85, 0, 127);</string>
        </property>
        <property name="text">
         <string>Zapisz</string>
+       </property>
+       <property name="autoDefault">
+        <bool>false</bool>
        </property>
       </widget>
      </item>

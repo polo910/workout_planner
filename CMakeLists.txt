@@ -1,93 +1,43 @@
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.16)
 
-project(workout_planner VERSION 0.1 LANGUAGES CXX)
+project(workout_planner VERSION 1.0 LANGUAGES CXX)
+
+option(BUILD_TESTS "Build tests" OFF)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTORCC ON)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets LinguistTools Charts)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets LinguistTools Charts)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Charts)
 
-
-
-
-
-set(TS_FILES workout_planner_en_US.ts)
-
-set(PROJECT_SOURCES
-        main.cpp
-        mainwindow.cpp
-        mainwindow.h
-        mainwindow.ui
-        ${TS_FILES}
+# wszystko oprócz main.cpp, żeby testy mogły użyć tych samych plików
+add_library(planner STATIC
+    storage.h storage.cpp
+    mainwindow.h mainwindow.cpp mainwindow.ui
+    hub.h hub.cpp hub.ui
+    body.h body.cpp body.ui
+    workout.h workout.cpp workout.ui
+    dialog.h dialog.cpp dialog.ui
+    history.h history.cpp history.ui
 )
+target_include_directories(planner PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(planner PUBLIC Qt6::Widgets Qt6::Charts)
 
-if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
-    qt_add_executable(workout_planner
-        MANUAL_FINALIZATION
-        ${PROJECT_SOURCES}
-        users_data.txt
-        hub.h hub.cpp hub.ui
-        body.h body.cpp body.ui
-        y.txt
-        workout.h workout.cpp workout.ui
-        dialog.h dialog.cpp dialog.ui
-        img.qrc
-        history.h history.cpp history.ui
+qt_add_executable(workout_planner main.cpp)
+target_link_libraries(workout_planner PRIVATE planner)
 
-
-
-    )
-# Define target properties for Android with Qt 6 as:
-#    set_property(TARGET workout_planner APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
-#                 ${CMAKE_CURRENT_SOURCE_DIR}/android)
-# For more information, see https://doc.qt.io/qt-6/qt-add-executable.html#target-creation
-
-    qt_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
-else()
-    if(ANDROID)
-        add_library(workout_planner SHARED
-            ${PROJECT_SOURCES}
-        )
-# Define properties for Android with Qt 5 after find_package() calls as:
-#    set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
-    else()
-        add_executable(workout_planner
-            ${PROJECT_SOURCES}
-        )
-    endif()
-
-    qt5_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
-endif()
-
-target_link_libraries(workout_planner PRIVATE Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Charts)
-
-
-# Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
-# If you are developing for iOS or macOS you should consider setting an
-# explicit, fixed bundle identifier manually though.
-if(${QT_VERSION} VERSION_LESS 6.1.0)
-  set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.example.workout_planner)
-endif()
 set_target_properties(workout_planner PROPERTIES
-    ${BUNDLE_ID_OPTION}
-    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
-    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     MACOSX_BUNDLE TRUE
     WIN32_EXECUTABLE TRUE
 )
 
-include(GNUInstallDirs)
-install(TARGETS workout_planner
-    BUNDLE DESTINATION .
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-)
-
-if(QT_VERSION_MAJOR EQUAL 6)
-    qt_finalize_executable(workout_planner)
+if(BUILD_TESTS)
+    enable_testing()
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    add_executable(test_app tests/test_app.cpp)
+    target_link_libraries(test_app PRIVATE planner Qt6::Test)
+    add_test(NAME test_app COMMAND test_app)
+    set_tests_properties(test_app PROPERTIES TIMEOUT 60)
 endif()

@@ -2,15 +2,6 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
-#include "body.h"
-#include "hub.h"
-#include <QDialog>
-#include <QFile>
-#include <QTextStream>
-#include <QString>
-#include <QDebug>
-#include <QDir>
-#include <QIODevice>
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -18,22 +9,19 @@ class MainWindow;
 }
 QT_END_NAMESPACE
 
+// Okno logowania
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 
 public:
-    MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
-    static QString name;
 
 private slots:
+    void on_login_btn_clicked();
 
-    void on_login_inpt_editingFinished();
-
-    void on_pushButton_clicked();
-
-    void on_haslo_inpt_editingFinished();
+    void on_haslo_inpt_returnPressed();
 
     void on_sign_in_clicked();
 

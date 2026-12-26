@@ -11,10 +11,11 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Dialog</string>
+   <string>Zakładanie konta</string>
   </property>
   <property name="styleSheet">
-   <string notr="true">font: 300 15pt &quot;Yu Gothic UI Light&quot;;
+   <string notr="true">background-color: rgb(255, 255, 255);
+font: 300 15pt &quot;Yu Gothic UI Light&quot;;
 color: rgb(85, 0, 127);</string>
   </property>
   <layout class="QGridLayout" name="gridLayout">
@@ -49,6 +50,9 @@ color: rgb(85, 0, 127);</string>
          <property name="placeholderText">
           <string>Login:</string>
          </property>
+         <property name="maxLength">
+          <number>30</number>
+         </property>
         </widget>
        </item>
       </layout>
@@ -56,7 +60,7 @@ color: rgb(85, 0, 127);</string>
      <item alignment="Qt::AlignHCenter">
       <widget class="QLabel" name="label_2">
        <property name="text">
-        <string>Utwórz swoje hasło (minimum 6 znaków)</string>
+        <string>Utwórz swoje hasło (minimum 6 znaków, w tym cyfra)</string>
        </property>
       </widget>
      </item>
@@ -133,6 +137,34 @@ color: rgb(85, 0, 127);</string>
        </property>
       </widget>
      </item>
+     <item alignment="Qt::AlignHCenter">
+      <widget class="QPushButton" name="back_btn">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Minimum" vsizetype="Fixed">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
+       <property name="minimumSize">
+        <size>
+         <width>650</width>
+         <height>35</height>
+        </size>
+       </property>
+       <property name="maximumSize">
+        <size>
+         <width>650</width>
+         <height>16777215</height>
+        </size>
+       </property>
+       <property name="autoDefault">
+        <bool>false</bool>
+       </property>
+       <property name="text">
+        <string>Wróć do logowania</string>
+       </property>
+      </widget>
+     </item>
      <item>
       <widget class="QLabel" name="alert">
        <property name="styleSheet">
@@ -141,6 +173,9 @@ color:rgb(255,0,0);</string>
        </property>
        <property name="text">
         <string/>
+       </property>
+       <property name="alignment">
+        <set>Qt::AlignCenter</set>
        </property>
       </widget>
      </item>
